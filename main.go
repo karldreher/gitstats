@@ -53,6 +53,8 @@ func restoreMetrics(store persistence.StateStore) {
 		log.Printf("warn: could not restore persisted metrics: %v", err)
 		return
 	}
+	var seriesCount int
+	var totalCommits float64
 	for key, count := range saved {
 		if strings.HasPrefix(key, "__") {
 			continue // skip internal keys (e.g. __last_polled_at)
@@ -60,6 +62,9 @@ func restoreMetrics(store persistence.StateStore) {
 		parts := strings.SplitN(key, "|", 4)
 		if len(parts) == 4 {
 			metrics.CommitsTotal.WithLabelValues(parts[0], parts[1], parts[2], parts[3]).Add(count)
+			seriesCount++
+			totalCommits += count
 		}
 	}
+	log.Printf("restored %d metric series (%.0f total commits) from persistence", seriesCount, totalCommits)
 }

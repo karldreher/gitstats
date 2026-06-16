@@ -56,12 +56,17 @@ func doPoll(client *ghclient.Client, store persistence.StateStore) {
 	}
 	log.Printf("fetched %d commits", len(commits))
 
+	repoCount := map[string]int{}
 	for _, c := range commits {
 		commitType, conventional := parseConventional(c.Message)
 		metrics.CommitsTotal.WithLabelValues(c.Repo, c.Author, commitType, conventional).Inc()
 		if store != nil {
 			_ = store.Increment(persistence.LabelKey(c.Repo, c.Author, commitType, conventional))
 		}
+		repoCount[c.Repo]++
+	}
+	for repo, n := range repoCount {
+		log.Printf("  repo %s: %d commits", repo, n)
 	}
 
 	if store != nil {
@@ -71,20 +76,27 @@ func doPoll(client *ghclient.Client, store persistence.StateStore) {
 		}
 	}
 
-	pollReady.Store(true)
+	if pollReady.CompareAndSwap(false, true) {
+		log.Printf("first poll complete, readiness probe will now return 200")
+	}
 }
 
 func resolveSince(mode ghclient.Mode, store persistence.StateStore) time.Time {
 	if store != nil {
 		if state, err := store.Load(); err == nil {
 			if ts, ok := state[persistence.KeyLastPolledAt]; ok && ts > 0 {
-				return time.Unix(int64(ts), 0)
+				t := time.Unix(int64(ts), 0)
+				log.Printf("resuming from last poll at %s", t.Format(time.RFC3339))
+				return t
 			}
 		}
 	}
 	if mode == ghclient.PersonalMode {
-		return time.Now().AddDate(0, 0, -30)
+		t := time.Now().AddDate(0, 0, -30)
+		log.Printf("no prior state: starting 30-day backfill from %s", t.Format(time.RFC3339))
+		return t
 	}
+	log.Printf("no prior state: org mode, polling from now")
 	return time.Now()
 }
 
