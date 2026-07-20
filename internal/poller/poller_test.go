@@ -47,6 +47,29 @@ func TestParseConventional(t *testing.T) {
 	}
 }
 
+func TestParseBreaking(t *testing.T) {
+	tests := []struct {
+		name    string
+		message string
+		want    string
+	}{
+		{"breaking with scope", "feat(api)!: change signature", "true"},
+		{"breaking no scope", "feat!: change signature", "true"},
+		{"non-breaking conventional", "feat: add new feature", "false"},
+		{"non-breaking non-conventional", "WIP stuff", "false"},
+		{"exclamation in body only", "feat: add thing\n\nBREAKING CHANGE! details", "false"},
+		{"empty message", "", "false"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := parseBreaking(tt.message); got != tt.want {
+				t.Errorf("parseBreaking(%q) = %q, want %q", tt.message, got, tt.want)
+			}
+		})
+	}
+}
+
 func TestPollInterval_Default(t *testing.T) {
 	t.Setenv("POLL_INTERVAL_MINUTES", "")
 	if got := pollInterval(); got != 15*time.Minute {

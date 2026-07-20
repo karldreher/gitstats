@@ -5,8 +5,8 @@ import (
 )
 
 func TestLabelKey(t *testing.T) {
-	got := LabelKey("myorg/repo", "alice", "feat", "true")
-	want := "myorg/repo|alice|feat|true"
+	got := LabelKey("myorg/repo", "alice", "feat", "true", "false")
+	want := "myorg/repo|alice|feat|true|false"
 	if got != want {
 		t.Errorf("LabelKey = %q, want %q", got, want)
 	}

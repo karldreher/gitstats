@@ -59,9 +59,11 @@ func doPoll(client *ghclient.Client, store persistence.StateStore) {
 	repoCount := map[string]int{}
 	for _, c := range commits {
 		commitType, conventional := parseConventional(c.Message)
-		metrics.CommitsTotal.WithLabelValues(c.Repo, c.Author, commitType, conventional).Inc()
+		conventionalType := metrics.ConventionalTypeLabel(commitType, conventional)
+		breaking := parseBreaking(c.Message)
+		metrics.CommitsTotal.WithLabelValues(c.Repo, c.Author, commitType, conventional, conventionalType, breaking).Inc()
 		if store != nil {
-			_ = store.Increment(persistence.LabelKey(c.Repo, c.Author, commitType, conventional))
+			_ = store.Increment(persistence.LabelKey(c.Repo, c.Author, commitType, conventional, breaking))
 		}
 		repoCount[c.Repo]++
 	}
@@ -108,6 +110,17 @@ func parseConventional(message string) (commitType, conventional string) {
 		}
 	}
 	return "undefined", "false"
+}
+
+// parseBreaking reports whether the commit's subject line contains an
+// exclamation point, e.g. the conventional-commit breaking-change marker
+// (`feat!:`, `feat(scope)!:`). Returns "true" or "false".
+func parseBreaking(message string) string {
+	subject := strings.SplitN(message, "\n", 2)[0]
+	if strings.Contains(subject, "!") {
+		return "true"
+	}
+	return "false"
 }
 
 func pollInterval() time.Duration {

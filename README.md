@@ -35,7 +35,7 @@ See [GitHub Setup](GITHUB.md) for token and App credential instructions.
 
 ## Metrics
 
-`gitstats_commits` — counter with labels `repo`, `author`, `prefix`, `conventional`.
+`gitstats_commits` — counter with labels `repo`, `author`, `prefix`, `conventional`, `conventional_type`, `breaking`.
 
 ```promql
 # Conventional commit compliance ratio
@@ -44,6 +44,12 @@ sum(rate(gitstats_commits[1h]))
 
 # Per-author compliance
 sum by (author) (rate(gitstats_commits{conventional="true"}[1h]))
+
+# Commit volume by conventional commit type (excludes non-conventional commits)
+sum by (conventional_type) (rate(gitstats_commits{conventional="true"}[1h]))
+
+# Breaking-change commits
+sum(rate(gitstats_commits{breaking="true"}[1h]))
 ```
 
 ## Running

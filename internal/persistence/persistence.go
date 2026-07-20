@@ -22,8 +22,8 @@ type StateStore interface {
 }
 
 // LabelKey builds a deterministic composite key from label values.
-func LabelKey(repo, author, commitType, conventional string) string {
-	return repo + "|" + author + "|" + commitType + "|" + conventional
+func LabelKey(repo, author, commitType, conventional, breaking string) string {
+	return repo + "|" + author + "|" + commitType + "|" + conventional + "|" + breaking
 }
 
 // FromEnv constructs the appropriate StateStore from environment variables.
